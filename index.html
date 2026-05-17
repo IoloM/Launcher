@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Launcher">
+<title>Study Launcher</title>
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --surface2: #1a1a1a;
+    --border: rgba(255,255,255,0.07);
+    --border-hover: rgba(255,255,255,0.15);
+    --text: #f0f0f0;
+    --muted: #666;
+    --muted2: #444;
+    --accent: #e8e0cc;
+    --accent2: #b8a882;
+    --green: #4a7c59;
+    --green-light: #6aaf82;
+    --mono: 'DM Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Header */
+  .header {
+    padding: 20px 28px 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  .wordmark {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 300;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  .time-display {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    text-align: right;
+  }
+
+  /* Main */
+  .main {
+    flex: 1;
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  /* Path display */
+  .path-bar {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    min-height: 36px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .path-crumb {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 4px;
+    transition: color 0.15s, background 0.15s;
+    white-space: nowrap;
+  }
+
+  .path-crumb:hover { color: var(--text); background: var(--surface2); }
+  .path-crumb.active { color: var(--accent); cursor: default; }
+  .path-crumb.active:hover { background: transparent; }
+
+  .path-sep {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted2);
+    padding: 0 2px;
+  }
+
+  /* Section label */
+  .section-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: 0.12em;
+    color: var(--muted2);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  /* Option grid */
+  .option-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 8px;
+    margin-bottom: 32px;
+  }
+
+  .option-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .option-card:hover {
+    border-color: var(--border-hover);
+    background: var(--surface2);
+    transform: translateY(-1px);
+  }
+
+  .option-card.selected {
+    border-color: var(--accent2);
+    background: rgba(184,168,130,0.08);
+  }
+
+  .option-label {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--text);
+    line-height: 1.3;
+  }
+
+  .option-arrow {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted2);
+    flex-shrink: 0;
+    transition: color 0.15s;
+  }
+
+  .option-card:hover .option-arrow { color: var(--accent); }
+
+  /* Mode chips */
+  .mode-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 28px;
+  }
+
+  .mode-chip {
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 0.5px solid var(--border);
+    font-size: 12px;
+    font-family: var(--mono);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+    background: var(--surface);
+  }
+
+  .mode-chip:hover {
+    border-color: var(--border-hover);
+    color: var(--text);
+  }
+
+  .mode-chip.selected {
+    border-color: var(--accent2);
+    background: rgba(184,168,130,0.1);
+    color: var(--accent);
+  }
+
+  /* Prompt preview */
+  .prompt-preview {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.6;
+    margin-bottom: 16px;
+    display: none;
+  }
+
+  .prompt-preview.visible { display: block; }
+  .prompt-preview .highlight { color: var(--accent); }
+
+  /* Launch buttons */
+  .launch-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .btn-launch {
+    padding: 10px 20px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: var(--mono);
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-launch.primary {
+    background: var(--accent);
+    color: var(--bg);
+    font-weight: 500;
+  }
+
+  .btn-launch.primary:hover { background: var(--accent2); }
+  .btn-launch.primary:disabled { background: var(--surface2); color: var(--muted2); cursor: default; }
+
+  .btn-launch.secondary {
+    background: transparent;
+    color: var(--muted);
+    border: 0.5px solid var(--border);
+  }
+
+  .btn-launch.secondary:hover { border-color: var(--border-hover); color: var(--text); }
+  .btn-launch.secondary:disabled { opacity: 0.3; cursor: default; }
+
+  /* Divider */
+  .divider {
+    border: none;
+    border-top: 0.5px solid var(--border);
+    margin: 28px 0;
+  }
+
+  /* Recents */
+  .recent-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .recent-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    transition: border-color 0.15s, background 0.15s;
+  }
+
+  .recent-card:hover {
+    border-color: var(--border-hover);
+    background: var(--surface2);
+  }
+
+  .recent-title {
+    font-size: 13px;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+
+  .recent-path {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  .recent-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 0.5px solid var(--border);
+    color: var(--muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--accent);
+    color: var(--bg);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 10px 20px;
+    border-radius: 999px;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* Reset btn */
+  .btn-reset {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted2);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 4px;
+    transition: color 0.15s;
+    letter-spacing: 0.05em;
+  }
+  .btn-reset:hover { color: var(--muted); }
+
+  .path-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  /* Fade in */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .fade-in { animation: fadeUp 0.2s ease forwards; }
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--green-light);
+    display: inline-block;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="wordmark"><span class="status-dot"></span>study launcher</div>
+  <div class="time-display" id="clock"></div>
+</div>
+
+<div class="main">
+
+  <!-- Breadcrumb path -->
+  <div class="path-bar" id="path-bar">
+    <span class="path-crumb active">select a path</span>
+  </div>
+
+  <!-- Navigation area -->
+  <div id="nav-area">
+    <div class="path-actions">
+      <div class="section-label" id="nav-label">subject</div>
+      <button class="btn-reset" onclick="resetAll()">↺ reset</button>
+    </div>
+    <div class="option-grid" id="option-grid"></div>
+
+    <!-- Mode selection (shown when at leaf) -->
+    <div id="mode-section" style="display:none">
+      <div class="section-label" style="margin-bottom:12px">mode</div>
+      <div class="mode-grid" id="mode-grid"></div>
+    </div>
+
+    <!-- Prompt preview -->
+    <div class="prompt-preview" id="prompt-preview"></div>
+
+    <!-- Launch buttons -->
+    <div class="launch-row">
+      <button class="btn-launch primary" id="btn-open" disabled onclick="launchOpen()">open in claude ↗</button>
+      <button class="btn-launch secondary" id="btn-copy" disabled onclick="launchCopy()">copy prompt</button>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- Recents -->
+  <div class="section-label" style="margin-bottom:12px">quick resume</div>
+  <div class="recent-list" id="recent-list"></div>
+
+</div>
+
+<div class="toast" id="toast">copied to clipboard</div>
+
+<script>
+// ─── Subject tree ───────────────────────────────────────────────
+const TREE = {
+  "Geography": {
+    _label: "CIE AS Geography (9696) · Year 12 · Eltham College · targeting A grade.",
+    "Physical": {
+      "Plate Tectonics": {
+        _prompt: "CIE AS Geography (9696). Physical geography. Plate tectonics. Year 12, Eltham College, targeting A grade. Syllabus: CIE 9696. {MODE}"
+      },
+      "Coastal Environments": {
+        _prompt: "CIE AS Geography (9696). Physical geography. Coastal environments and processes. Year 12, targeting A grade. {MODE}"
+      },
+      "Slopes & Weathering": {
+        _prompt: "CIE AS Geography (9696). Physical geography. Slopes and weathering processes. Year 12, targeting A grade. {MODE}"
+      }
+    },
+    "Human": {
+      "Population": {
+        _prompt: "CIE AS Geography (9696). Human geography. Population dynamics. Year 12, targeting A grade. Relevant case studies: Thailand (Mechai Viravaidya, TFR decline), Japan (ageing population), China (one-child policy). {MODE}"
+      },
+      "Migration": {
+        _prompt: "CIE AS Geography (9696). Human geography. Migration. Year 12, targeting A grade. Case studies: Mexico–USA, Sudan (natural hazards and food security), Niger. {MODE}"
+      },
+      "Settlement Dynamics": {
+        _prompt: "CIE AS Geography (9696). Human geography. Settlement dynamics and urbanisation. Year 12, targeting A grade. Case studies include Stockwell, Hong Kong, Tewkesbury. {MODE}"
+      },
+      "Coastal Management": {
+        _prompt: "CIE AS Geography (9696). Human geography. Coastal environments and management. Year 12, targeting A grade. {MODE}"
+      }
+    }
+  },
+  "Mathematics": {
+    _label: "Edexcel A-Level Mathematics · Year 12 · targeting A grade.",
+    "Pure": {
+      "Algebra & Functions": {
+        _prompt: "Edexcel A-Level Mathematics. Pure. Algebra and functions (Chapters 1–5, Book 1). Year 12, targeting A grade. {MODE}"
+      },
+      "Coordinate Geometry": {
+        _prompt: "Edexcel A-Level Mathematics. Pure. Coordinate geometry in the (x,y) plane. Year 12, targeting A grade. {MODE}"
+      },
+      "Trigonometry": {
+        _prompt: "Edexcel A-Level Mathematics. Pure. Trigonometry. Year 12, targeting A grade. {MODE}"
+      },
+      "Calculus": {
+        _prompt: "Edexcel A-Level Mathematics. Pure. Differentiation and integration (Chapters 8–10, Book 1). Year 12, targeting A grade. {MODE}"
+      },
+      "Exponentials & Logs": {
+        _prompt: "Edexcel A-Level Mathematics. Pure. Exponentials and logarithms. Year 12, targeting A grade. {MODE}"
+      },
+      "Vectors": {
+        _prompt: "Edexcel A-Level Mathematics. Pure. Vectors. Year 12, targeting A grade. {MODE}"
+      }
+    },
+    "Statistics": {
+      "Data Representation": {
+        _prompt: "Edexcel A-Level Mathematics. Statistics. Data representation and interpretation. Year 12, targeting A grade. Mark responses to Edexcel mark scheme style. {MODE}"
+      },
+      "Probability": {
+        _prompt: "Edexcel A-Level Mathematics. Statistics. Probability. Year 12, targeting A grade. Mark responses to Edexcel mark scheme style. {MODE}"
+      },
+      "Binomial Distribution": {
+        _prompt: "Edexcel A-Level Mathematics. Statistics. Binomial distribution. Year 12, targeting A grade. Mark responses to Edexcel mark scheme style. {MODE}"
+      },
+      "Hypothesis Testing": {
+        _prompt: "Edexcel A-Level Mathematics. Statistics. Statistical hypothesis testing. Year 12, targeting A grade. Mark responses strictly to Edexcel mark scheme style. {MODE}"
+      }
+    },
+    "Mechanics": {
+      "Kinematics": {
+        _prompt: "Edexcel A-Level Mathematics. Mechanics. Kinematics (constant and variable acceleration). Year 12, targeting A grade. State all modelling assumptions explicitly. {MODE}"
+      },
+      "Forces & Newton's Laws": {
+        _prompt: "Edexcel A-Level Mathematics. Mechanics. Forces and Newton's laws of motion. Year 12, targeting A grade. State all modelling assumptions explicitly. {MODE}"
+      },
+      "Modelling Assumptions ⚠": {
+        _prompt: "Edexcel A-Level Mathematics. Mechanics. Modelling assumptions — FLAGGED WEAK AREA. Year 12, targeting A grade. Go carefully: check my understanding at each step before moving on. {MODE}"
+      },
+      "Moments": {
+        _prompt: "Edexcel A-Level Mathematics. Mechanics. Moments. Year 12, targeting A grade. State all modelling assumptions explicitly. {MODE}"
+      }
+    }
+  },
+  "Drama": {
+    _label: "AQA A-Level Drama and Theatre · Year 12 · targeting A grade.",
+    "Section A — Set Text": {
+      "Hedda Gabler": {
+        _prompt: "AQA A-Level Drama and Theatre. Section A. Set text: Hedda Gabler (Ibsen). Year 12, targeting A grade. Focus: director's interpretation of Hedda, her internalised oppression. Key scenes: slipper scene, Loevborg scene, Brack scene. {MODE}"
+      },
+      "Our Country's Good": {
+        _prompt: "AQA A-Level Drama and Theatre. Section B. Set text: Our Country's Good (Wertenbaker). Year 12, targeting A grade. Act 1 scene-by-scene analysis; depth over breadth (teacher guidance: JSM). {MODE}"
+      },
+      "Yerma — Simon Stone": {
+        _prompt: "AQA A-Level Drama and Theatre. Section C. Live theatre production: Yerma, Simon Stone (dir.), 2017 Young Vic. Billie Piper as Her, Brendan Cowell as John. CRITICAL PRODUCTION FACT: Her kills herself at the end, not John. Year 12, targeting A grade. {MODE}"
+      }
+    },
+    "Devising": {
+      "Current Project": {
+        _prompt: "AQA A-Level Drama and Theatre. Devising component. Current devising project: DV8-influenced piece on sexual violence and the police, including sound design. Year 12, targeting A grade. {MODE}"
+      }
+    }
+  },
+  "Extracurricular": {
+    _label: "Extracurricular and personal projects.",
+    "Aeroswift Racing": {
+      "Sponsorship & Comms": {
+        _prompt: "Aeroswift Racing — F1 in Schools-style STEM team. Role: Sponsorship and Communications Manager. Team competed at London North Regional Finals at Harlow College, won Best Pit Display. {MODE}"
+      },
+      "Pit Display & Branding": {
+        _prompt: "Aeroswift Racing — F1 in Schools-style STEM team. Context: pit display and branding work; won Best Pit Display at London North Regional Finals, Harlow College. {MODE}"
+      }
+    },
+    "Sound Engineering": {
+      "Live Mixing": {
+        _prompt: "Live sound engineering context. Equipment background: Allen and Heath SQ5 from church AV work. Looking for small local venues near BR3 (Beckenham/Penge) for experience. {MODE}"
+      },
+      "Church AV": {
+        _prompt: "Church audio and streaming rig setup and operation. Equipment: Allen and Heath SQ5. {MODE}"
+      }
+    },
+    "Pressure Washing": {
+      "Business Operations": {
+        _prompt: "Iolo's Pressure Washing — sole trader pressure washing business based in BR3 (Beckenham/Penge), south-east London. {MODE}"
+      }
+    }
+  }
+};
+
+const MODES = [
+  { label: "question practice", text: "Generate a question appropriate to this topic and level. After I answer, mark it against the exam board mark scheme style and give specific feedback." },
+  { label: "mark my work", text: "I will write an answer. Mark it strictly to exam board mark scheme style, identify every mark point I hit or missed, and give targeted improvement advice." },
+  { label: "explain a concept", text: "Explain the key concepts for this topic at A-grade level. Be concise and precise. Use examples where they add clarity." },
+  { label: "essay planning", text: "Help me plan an essay response. Guide me through structure, key arguments, evidence, and evaluation points at A-grade level." },
+  { label: "exam technique", text: "Focus on exam technique for this topic: command words, mark allocation strategy, common mistakes, and how to structure answers for maximum marks." },
+  { label: "case study revision", text: "Run me through the key case studies for this topic. Test my knowledge with specific factual questions, then fill any gaps." },
+  { label: "timed mock question", text: "Give me a full exam-style question. Tell me the mark allocation and recommended time. I will answer under timed conditions. Then mark it strictly." },
+  { label: "socratic mode", text: "Use the Socratic method. Ask me questions to guide me to the answer rather than telling me directly. Push my thinking." }
+];
+
+// ─── State ──────────────────────────────────────────────────────
+let path = [];
+let selectedMode = null;
+
+// ─── Render ─────────────────────────────────────────────────────
+function getNode(p) {
+  let node = TREE;
+  for (const k of p) node = node[k];
+  return node;
+}
+
+function isLeaf(node) {
+  return !!node._prompt;
+}
+
+function render() {
+  renderPath();
+  renderOptions();
+  renderPrompt();
+}
+
+function renderPath() {
+  const bar = document.getElementById('path-bar');
+  bar.innerHTML = '';
+
+  if (path.length === 0) {
+    bar.innerHTML = '<span class="path-crumb active">select a path</span>';
+    return;
+  }
+
+  path.forEach((seg, i) => {
+    if (i > 0) {
+      const sep = document.createElement('span');
+      sep.className = 'path-sep';
+      sep.textContent = '/';
+      bar.appendChild(sep);
+    }
+    const crumb = document.createElement('span');
+    crumb.className = 'path-crumb' + (i === path.length - 1 ? ' active' : '');
+    crumb.textContent = seg;
+    if (i < path.length - 1) {
+      crumb.onclick = () => {
+        path = path.slice(0, i + 1);
+        selectedMode = null;
+        render();
+      };
+    }
+    bar.appendChild(crumb);
+  });
+}
+
+function renderOptions() {
+  const grid = document.getElementById('option-grid');
+  const modeSection = document.getElementById('mode-section');
+  const navLabel = document.getElementById('nav-label');
+  grid.innerHTML = '';
+
+  const node = path.length ? getNode(path) : TREE;
+
+  if (isLeaf(node)) {
+    grid.style.display = 'none';
+    modeSection.style.display = 'block';
+    navLabel.textContent = 'mode';
+
+    const modeGrid = document.getElementById('mode-grid');
+    modeGrid.innerHTML = '';
+    MODES.forEach(m => {
+      const chip = document.createElement('div');
+      chip.className = 'mode-chip fade-in' + (selectedMode === m.label ? ' selected' : '');
+      chip.textContent = m.label;
+      chip.onclick = () => { selectedMode = m.label; render(); };
+      modeGrid.appendChild(chip);
+    });
+  } else {
+    grid.style.display = 'grid';
+    modeSection.style.display = 'none';
+    navLabel.textContent = path.length === 0 ? 'subject' : path.length === 1 ? 'area' : 'topic';
+
+    const keys = Object.keys(node).filter(k => k !== '_prompt' && k !== '_label');
+    keys.forEach(key => {
+      const child = node[key];
+      const card = document.createElement('div');
+      card.className = 'option-card fade-in';
+      card.innerHTML = `<span class="option-label">${key}</span><span class="option-arrow">${isLeaf(child) ? '→' : '/'}</span>`;
+      card.onclick = () => {
+        path.push(key);
+        selectedMode = null;
+        render();
+      };
+      grid.appendChild(card);
+    });
+  }
+}
+
+function buildPrompt() {
+  if (!path.length) return null;
+  const node = getNode(path);
+  if (!isLeaf(node) || !selectedMode) return null;
+  const modeObj = MODES.find(m => m.label === selectedMode);
+  if (!modeObj) return null;
+  return node._prompt.replace('{MODE}', modeObj.text);
+}
+
+function renderPrompt() {
+  const preview = document.getElementById('prompt-preview');
+  const btnOpen = document.getElementById('btn-open');
+  const btnCopy = document.getElementById('btn-copy');
+  const prompt = buildPrompt();
+
+  if (prompt) {
+    preview.classList.add('visible');
+    preview.innerHTML = prompt.replace(/\{MODE\}.*/, '') + '<span class="highlight"> · ' + selectedMode + '</span>';
+    btnOpen.disabled = false;
+    btnCopy.disabled = false;
+  } else {
+    preview.classList.remove('visible');
+    btnOpen.disabled = true;
+    btnCopy.disabled = true;
+  }
+}
+
+// ─── Actions ────────────────────────────────────────────────────
+function launchOpen() {
+  const prompt = buildPrompt();
+  if (!prompt) return;
+  const encoded = encodeURIComponent(prompt);
+  window.open('https://claude.ai/new?q=' + encoded, '_blank');
+  saveRecent();
+}
+
+function launchCopy() {
+  const prompt = buildPrompt();
+  if (!prompt) return;
+  navigator.clipboard.writeText(prompt).then(() => {
+    showToast('copied to clipboard');
+    saveRecent();
+  });
+}
+
+function resetAll() {
+  path = [];
+  selectedMode = null;
+  render();
+}
+
+// ─── Recents ────────────────────────────────────────────────────
+const BUILT_IN_RECENTS = [
+  {
+    title: "Coastal question practice",
+    path: "Geography / Human / Coastal Management",
+    mode: "question practice",
+    prompt: "CIE AS Geography (9696). Human geography. Coastal environments and management. Year 12, targeting A grade. Generate a question appropriate to this topic and level. After I answer, mark it against the exam board mark scheme style and give specific feedback."
+  },
+  {
+    title: "Mechanics modelling (weak area)",
+    path: "Mathematics / Mechanics / Modelling",
+    mode: "explain a concept",
+    prompt: "Edexcel A-Level Mathematics. Mechanics. Modelling assumptions — FLAGGED WEAK AREA. Year 12, targeting A grade. Go carefully: check my understanding at each step before moving on. Explain the key concepts for this topic at A-grade level. Be concise and precise. Use examples where they add clarity."
+  },
+  {
+    title: "Hedda Gabler essay plan",
+    path: "Drama / Section A / Hedda Gabler",
+    mode: "essay planning",
+    prompt: "AQA A-Level Drama and Theatre. Section A. Set text: Hedda Gabler (Ibsen). Year 12, targeting A grade. Focus: director's interpretation of Hedda, her internalised oppression. Key scenes: slipper scene, Loevborg scene, Brack scene. Help me plan an essay response. Guide me through structure, key arguments, evidence, and evaluation points at A-grade level."
+  },
+  {
+    title: "Hypothesis testing mock",
+    path: "Mathematics / Statistics / Hypothesis Testing",
+    mode: "timed mock question",
+    prompt: "Edexcel A-Level Mathematics. Statistics. Statistical hypothesis testing. Year 12, targeting A grade. Mark responses strictly to Edexcel mark scheme style. Give me a full exam-style question. Tell me the mark allocation and recommended time. I will answer under timed conditions. Then mark it strictly."
+  }
+];
+
+function saveRecent() {
+  const prompt = buildPrompt();
+  if (!prompt || !selectedMode) return;
+  const title = path[path.length - 1] + ' · ' + selectedMode;
+  const pathStr = path.join(' / ');
+  const recent = { title, path: pathStr, mode: selectedMode, prompt };
+  let saved = JSON.parse(localStorage.getItem('recents') || '[]');
+  saved = saved.filter(r => r.prompt !== prompt);
+  saved.unshift(recent);
+  saved = saved.slice(0, 5);
+  localStorage.setItem('recents', JSON.stringify(saved));
+  renderRecents();
+}
+
+function renderRecents() {
+  const list = document.getElementById('recent-list');
+  list.innerHTML = '';
+  let saved = JSON.parse(localStorage.getItem('recents') || '[]');
+  const all = [...saved, ...BUILT_IN_RECENTS].slice(0, 6);
+
+  all.forEach(r => {
+    const card = document.createElement('div');
+    card.className = 'recent-card';
+    card.innerHTML = `
+      <div>
+        <div class="recent-title">${r.title}</div>
+        <div class="recent-path">${r.path}</div>
+      </div>
+      <span class="recent-badge">${r.mode}</span>
+    `;
+    card.onclick = () => {
+      const encoded = encodeURIComponent(r.prompt);
+      window.open('https://claude.ai/new?q=' + encoded, '_blank');
+    };
+    list.appendChild(card);
+  });
+}
+
+// ─── Toast ──────────────────────────────────────────────────────
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2200);
+}
+
+// ─── Clock ──────────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  const d = now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const t = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  document.getElementById('clock').innerHTML = d + '<br>' + t;
+}
+updateClock();
+setInterval(updateClock, 30000);
+
+// ─── PWA service worker ─────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+// ─── Init ────────────────────────────────────────────────────────
+render();
+renderRecents();
+</script>
+</body>
+</html>
