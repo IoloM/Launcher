@@ -415,118 +415,314 @@
 
 <script>
 // ─── Subject tree ───────────────────────────────────────────────
+const ACADEMIC_MODES = [
+  { label: "question practice", text: "Generate a question appropriate to this topic and level. After I answer, mark it against the exam board mark scheme style and give specific feedback." },
+  { label: "mark my work", text: "I will write an answer. Mark it strictly to exam board mark scheme style, identify every mark point I hit or missed, and give targeted improvement advice." },
+  { label: "explain a concept", text: "Explain the key concepts for this topic at A-grade level. Be concise and precise. Use examples where they add clarity." },
+  { label: "essay planning", text: "Help me plan an essay response. Guide me through structure, key arguments, evidence, and evaluation points at A-grade level." },
+  { label: "exam technique", text: "Focus on exam technique for this topic: command words, mark allocation strategy, common mistakes, and how to structure answers for maximum marks." },
+  { label: "case study revision", text: "Run me through the key case studies for this topic. Test my knowledge with specific factual questions, then fill any gaps." },
+  { label: "timed mock question", text: "Give me a full exam-style question. Tell me the mark allocation and recommended time. I will answer under timed conditions. Then mark it strictly." },
+  { label: "socratic mode", text: "Use the Socratic method. Ask me questions to guide me to the answer rather than telling me directly. Push my thinking." },
+  { label: "other — type your own", text: "__CUSTOM__" }
+];
+
+const EXTRA_MODES = [
+  { label: "brainstorm", text: "Help me brainstorm ideas and options. Be generative, cover a wide range of angles, and push my thinking." },
+  { label: "help me plan", text: "Help me make a practical plan for this. Break it into clear steps with reasoning." },
+  { label: "write something", text: "Help me write something relevant to this context — draft it, then I'll refine it." },
+  { label: "give me advice", text: "Give me direct, honest advice on this topic. Don't hedge — tell me what you actually think." },
+  { label: "research a topic", text: "Research this topic for me. Give me a concise, accurate summary with the most important facts and context." },
+  { label: "other — type your own", text: "__CUSTOM__" }
+];
+
+const MATHS_MODES = [
+  { label: "question practice", text: "Generate a question appropriate to this topic and level. After I answer, mark it against the Edexcel mark scheme style and give specific feedback." },
+  { label: "mark my work", text: "I will write an answer. Mark it strictly to Edexcel mark scheme style, identify every mark point I hit or missed, and give targeted improvement advice." },
+  { label: "explain a concept", text: "Explain the key concepts for this topic at A-grade level. Be concise and precise. Use examples where they add clarity." },
+  { label: "exam technique", text: "Focus on exam technique for this topic: common mistakes, method marks, show-your-working expectations, and how to structure solutions for maximum marks." },
+  { label: "timed mock question", text: "Give me a full exam-style question with mark allocation and recommended time. I will answer under timed conditions. Then mark it strictly to Edexcel style." },
+  { label: "socratic mode", text: "Use the Socratic method. Ask me questions to guide me to the answer rather than telling me directly. Push my thinking." },
+  { label: "other — type your own", text: "__CUSTOM__" }
+];
+
+const DRAMA_MODES = [
+  { label: "question practice", text: "Generate a question appropriate to this component and level. After I answer, mark it against the AQA mark scheme style and give specific feedback." },
+  { label: "mark my work", text: "I will write an answer. Mark it strictly to AQA mark scheme style, identify every mark point I hit or missed, and give targeted improvement advice." },
+  { label: "explain a concept", text: "Explain the key concepts, practitioners, or theoretical ideas relevant to this topic at A-grade level." },
+  { label: "essay planning", text: "Help me plan an essay or extended written response. Guide me through structure, key arguments, evidence, and evaluation at A-grade level." },
+  { label: "exam technique", text: "Focus on exam technique for this component: command words, mark allocation strategy, AQA assessment objectives, and how to structure answers for maximum marks." },
+  { label: "timed mock question", text: "Give me a full exam-style question with mark allocation and recommended time. I will answer under timed conditions. Then mark it strictly to AQA style." },
+  { label: "socratic mode", text: "Use the Socratic method. Ask me questions to guide me to the answer rather than telling me directly. Push my thinking." },
+  { label: "other — type your own", text: "__CUSTOM__" }
+];
+
+const MULTISELECT_CHAPTERS = {
+  "Year 1 Pure": [
+    "Ch1: Algebraic Expressions","Ch2: Quadratics","Ch3: Equations & Inequalities",
+    "Ch4: Graphs & Transformations","Ch5: Straight Line Graphs","Ch6: Circles",
+    "Ch7: Algebraic Methods","Ch8: Binomial Expansion","Ch9: Trigonometric Ratios",
+    "Ch10: Trig Identities & Equations","Ch11: Vectors","Ch12: Differentiation",
+    "Ch13: Integration","Ch14: Exponentials & Logarithms"
+  ],
+  "Year 1 Statistics": [
+    "Ch1: Data Collection","Ch2: Measures of Location & Spread","Ch3: Representations of Data",
+    "Ch4: Correlation","Ch5: Probability","Ch6: Statistical Distributions","Ch7: Hypothesis Testing"
+  ],
+  "Year 1 Mechanics": [
+    "Ch8: Modelling in Mechanics","Ch9: Constant Acceleration",
+    "Ch10: Forces & Motion","Ch11: Variable Acceleration"
+  ],
+  "Year 2 Pure": [
+    "Ch1: Algebraic Methods","Ch2: Functions & Graphs","Ch3: Sequences & Series",
+    "Ch4: Binomial Expansion","Ch5: Radians","Ch6: Trigonometric Functions",
+    "Ch7: Trigonometry & Modelling","Ch8: Parametric Equations","Ch9: Differentiation",
+    "Ch10: Numerical Methods","Ch11: Integration","Ch12: Vectors (3D)"
+  ],
+  "Year 2 Statistics": [
+    "Ch1: Regression, Correlation & Hypothesis Testing",
+    "Ch2: Conditional Probability","Ch3: The Normal Distribution"
+  ],
+  "Year 2 Mechanics": [
+    "Ch4: Moments","Ch5: Forces & Friction","Ch6: Projectiles",
+    "Ch7: Applications of Forces","Ch8: Further Kinematics"
+  ]
+};
+
+let multiSelectKey = null;
+let selectedChapters = [];
+
 const TREE = {
   "Geography": {
-    _label: "CIE AS Geography (9696) · Year 12 · Eltham College · targeting A grade.",
-    "Physical": {
-      "Plate Tectonics": {
-        _prompt: "CIE AS Geography (9696). Physical geography. Plate tectonics. Year 12, Eltham College, targeting A grade. Syllabus: CIE 9696. {MODE}"
-      },
+    _label: "CIE A-Level Geography (9696) 2027 spec · Year 12 · Eltham College · targeting A grade.",
+    _modes: "academic",
+    "Paper 3 — Physical": {
       "Coastal Environments": {
-        _prompt: "CIE AS Geography (9696). Physical geography. Coastal environments and processes. Year 12, targeting A grade. {MODE}"
+        _prompt: "CIE A-Level Geography (9696), 2027 spec. Paper 3 Physical Geography. Topic: Coastal environments. Year 12, targeting A grade. {MODE}"
       },
-      "Slopes & Weathering": {
-        _prompt: "CIE AS Geography (9696). Physical geography. Slopes and weathering processes. Year 12, targeting A grade. {MODE}"
+      "Arid Environments": {
+        _prompt: "CIE A-Level Geography (9696), 2027 spec. Paper 3 Physical Geography. Topic: Arid environments. Year 12, targeting A grade. {MODE}"
       }
     },
-    "Human": {
-      "Population": {
-        _prompt: "CIE AS Geography (9696). Human geography. Population dynamics. Year 12, targeting A grade. Relevant case studies: Thailand (Mechai Viravaidya, TFR decline), Japan (ageing population), China (one-child policy). {MODE}"
+    "Paper 4 — Human": {
+      "Trade, Aid & Tourism": {
+        _prompt: "CIE A-Level Geography (9696), 2027 spec. Paper 4 Human Geography. Topic 13: Trade, aid and tourism. Year 12, targeting A grade. {MODE}"
       },
-      "Migration": {
-        _prompt: "CIE AS Geography (9696). Human geography. Migration. Year 12, targeting A grade. Case studies: Mexico–USA, Sudan (natural hazards and food security), Niger. {MODE}"
-      },
-      "Settlement Dynamics": {
-        _prompt: "CIE AS Geography (9696). Human geography. Settlement dynamics and urbanisation. Year 12, targeting A grade. Case studies include Stockwell, Hong Kong, Tewkesbury. {MODE}"
-      },
-      "Coastal Management": {
-        _prompt: "CIE AS Geography (9696). Human geography. Coastal environments and management. Year 12, targeting A grade. {MODE}"
+      "Disease & Geography": {
+        _prompt: "CIE A-Level Geography (9696), 2027 spec. Paper 4 Human Geography. Topic 14: Disease and geography. Year 12, targeting A grade. {MODE}"
       }
     }
   },
   "Mathematics": {
-    _label: "Edexcel A-Level Mathematics · Year 12 · targeting A grade.",
-    "Pure": {
-      "Algebra & Functions": {
-        _prompt: "Edexcel A-Level Mathematics. Pure. Algebra and functions (Chapters 1–5, Book 1). Year 12, targeting A grade. {MODE}"
+    _label: "Edexcel A-Level Mathematics · targeting A grade.",
+    _modes: "maths",
+    "Year 1 — Pure": {
+      "Multiple Chapters ⊕": { _multiselect: "Year 1 Pure" },
+      "Ch1: Algebraic Expressions": {
+        _prompt: "Edexcel A-Level Mathematics. Year 1 Pure. Chapter 1: Algebraic expressions (index laws, expanding, factorising, surds, rationalising). Targeting A grade. {MODE}"
       },
-      "Coordinate Geometry": {
-        _prompt: "Edexcel A-Level Mathematics. Pure. Coordinate geometry in the (x,y) plane. Year 12, targeting A grade. {MODE}"
+      "Ch2: Quadratics": {
+        _prompt: "Edexcel A-Level Mathematics. Year 1 Pure. Chapter 2: Quadratics (solving, completing the square, functions, discriminant, modelling). Targeting A grade. {MODE}"
       },
-      "Trigonometry": {
-        _prompt: "Edexcel A-Level Mathematics. Pure. Trigonometry. Year 12, targeting A grade. {MODE}"
+      "Ch3: Equations & Inequalities": {
+        _prompt: "Edexcel A-Level Mathematics. Year 1 Pure. Chapter 3: Equations and inequalities (simultaneous equations, linear/quadratic inequalities, regions). Targeting A grade. {MODE}"
       },
-      "Calculus": {
-        _prompt: "Edexcel A-Level Mathematics. Pure. Differentiation and integration (Chapters 8–10, Book 1). Year 12, targeting A grade. {MODE}"
+      "Ch4: Graphs & Transformations": {
+        _prompt: "Edexcel A-Level Mathematics. Year 1 Pure. Chapter 4: Graphs and transformations (cubic, quartic, reciprocal, translations, stretches). Targeting A grade. {MODE}"
       },
-      "Exponentials & Logs": {
-        _prompt: "Edexcel A-Level Mathematics. Pure. Exponentials and logarithms. Year 12, targeting A grade. {MODE}"
+      "Ch5: Straight Line Graphs": {
+        _prompt: "Edexcel A-Level Mathematics. Year 1 Pure. Chapter 5: Straight line graphs (y=mx+c, equations, parallel/perpendicular, modelling). Targeting A grade. {MODE}"
       },
-      "Vectors": {
-        _prompt: "Edexcel A-Level Mathematics. Pure. Vectors. Year 12, targeting A grade. {MODE}"
+      "Ch6: Circles": {
+        _prompt: "Edexcel A-Level Mathematics. Year 1 Pure. Chapter 6: Circles (midpoints, perpendicular bisectors, equation of a circle, tangents, chords). Targeting A grade. {MODE}"
+      },
+      "Ch7: Algebraic Methods": {
+        _prompt: "Edexcel A-Level Mathematics. Year 1 Pure. Chapter 7: Algebraic methods (algebraic fractions, dividing polynomials, factor theorem, proof). Targeting A grade. {MODE}"
+      },
+      "Ch8: Binomial Expansion": {
+        _prompt: "Edexcel A-Level Mathematics. Year 1 Pure. Chapter 8: The binomial expansion (Pascal's triangle, factorial notation, binomial problems, estimation). Targeting A grade. {MODE}"
+      },
+      "Ch9: Trigonometric Ratios": {
+        _prompt: "Edexcel A-Level Mathematics. Year 1 Pure. Chapter 9: Trigonometric ratios (sine/cosine rules, area of triangles, graphs of sin/cos/tan, transformations). Targeting A grade. {MODE}"
+      },
+      "Ch10: Trig Identities & Equations": {
+        _prompt: "Edexcel A-Level Mathematics. Year 1 Pure. Chapter 10: Trigonometric identities and equations (CAST, exact values, identities, solving equations). Targeting A grade. {MODE}"
+      },
+      "Ch11: Vectors": {
+        _prompt: "Edexcel A-Level Mathematics. Year 1 Pure. Chapter 11: Vectors (representing vectors, magnitude, direction, position vectors, geometric problems). Targeting A grade. {MODE}"
+      },
+      "Ch12: Differentiation": {
+        _prompt: "Edexcel A-Level Mathematics. Year 1 Pure. Chapter 12: Differentiation (gradients, derivatives, tangents, normals, increasing/decreasing, stationary points, modelling). Targeting A grade. {MODE}"
+      },
+      "Ch13: Integration": {
+        _prompt: "Edexcel A-Level Mathematics. Year 1 Pure. Chapter 13: Integration (integrating x^n, indefinite/definite integrals, areas under/between curves). Targeting A grade. {MODE}"
+      },
+      "Ch14: Exponentials & Logarithms": {
+        _prompt: "Edexcel A-Level Mathematics. Year 1 Pure. Chapter 14: Exponentials and logarithms (exponential functions, e^x, modelling, laws of logs, natural log, non-linear data). Targeting A grade. {MODE}"
       }
     },
-    "Statistics": {
-      "Data Representation": {
-        _prompt: "Edexcel A-Level Mathematics. Statistics. Data representation and interpretation. Year 12, targeting A grade. Mark responses to Edexcel mark scheme style. {MODE}"
+    "Year 1 — Statistics": {
+      "Multiple Chapters ⊕": { _multiselect: "Year 1 Statistics" },
+      "Ch1: Data Collection": {
+        _prompt: "Edexcel A-Level Mathematics. Year 1 Statistics. Chapter 1: Data collection (populations, samples, sampling methods, types of data, large data set). Targeting A grade. Mark responses to Edexcel mark scheme style. {MODE}"
       },
-      "Probability": {
-        _prompt: "Edexcel A-Level Mathematics. Statistics. Probability. Year 12, targeting A grade. Mark responses to Edexcel mark scheme style. {MODE}"
+      "Ch2: Measures of Location & Spread": {
+        _prompt: "Edexcel A-Level Mathematics. Year 1 Statistics. Chapter 2: Measures of location and spread (mean, median, quartiles, variance, standard deviation, coding). Targeting A grade. Mark responses to Edexcel mark scheme style. {MODE}"
       },
-      "Binomial Distribution": {
-        _prompt: "Edexcel A-Level Mathematics. Statistics. Binomial distribution. Year 12, targeting A grade. Mark responses to Edexcel mark scheme style. {MODE}"
+      "Ch3: Representations of Data": {
+        _prompt: "Edexcel A-Level Mathematics. Year 1 Statistics. Chapter 3: Representations of data (outliers, box plots, cumulative frequency, histograms, comparing data). Targeting A grade. Mark responses to Edexcel mark scheme style. {MODE}"
       },
-      "Hypothesis Testing": {
-        _prompt: "Edexcel A-Level Mathematics. Statistics. Statistical hypothesis testing. Year 12, targeting A grade. Mark responses strictly to Edexcel mark scheme style. {MODE}"
+      "Ch4: Correlation": {
+        _prompt: "Edexcel A-Level Mathematics. Year 1 Statistics. Chapter 4: Correlation and linear regression. Targeting A grade. Mark responses to Edexcel mark scheme style. {MODE}"
+      },
+      "Ch5: Probability": {
+        _prompt: "Edexcel A-Level Mathematics. Year 1 Statistics. Chapter 5: Probability (Venn diagrams, mutually exclusive, independent events, tree diagrams). Targeting A grade. Mark responses to Edexcel mark scheme style. {MODE}"
+      },
+      "Ch6: Statistical Distributions": {
+        _prompt: "Edexcel A-Level Mathematics. Year 1 Statistics. Chapter 6: Statistical distributions (probability distributions, binomial distribution, cumulative probabilities). Targeting A grade. Mark responses to Edexcel mark scheme style. {MODE}"
+      },
+      "Ch7: Hypothesis Testing": {
+        _prompt: "Edexcel A-Level Mathematics. Year 1 Statistics. Chapter 7: Hypothesis testing (critical values, one-tailed and two-tailed tests). Targeting A grade. Mark responses strictly to Edexcel mark scheme style. {MODE}"
       }
     },
-    "Mechanics": {
-      "Kinematics": {
-        _prompt: "Edexcel A-Level Mathematics. Mechanics. Kinematics (constant and variable acceleration). Year 12, targeting A grade. State all modelling assumptions explicitly. {MODE}"
+    "Year 1 — Mechanics": {
+      "Multiple Chapters ⊕": { _multiselect: "Year 1 Mechanics" },
+      "Ch8: Modelling in Mechanics ⚠": {
+        _prompt: "Edexcel A-Level Mathematics. Year 1 Mechanics. Chapter 8: Modelling in mechanics — FLAGGED WEAK AREA (constructing models, modelling assumptions, quantities, units, vectors). Targeting A grade. Go carefully: check my understanding at each step. State all modelling assumptions explicitly. {MODE}"
       },
-      "Forces & Newton's Laws": {
-        _prompt: "Edexcel A-Level Mathematics. Mechanics. Forces and Newton's laws of motion. Year 12, targeting A grade. State all modelling assumptions explicitly. {MODE}"
+      "Ch9: Constant Acceleration": {
+        _prompt: "Edexcel A-Level Mathematics. Year 1 Mechanics. Chapter 9: Constant acceleration (displacement-time graphs, velocity-time graphs, suvat formulae, vertical motion under gravity). Targeting A grade. State all modelling assumptions explicitly. {MODE}"
       },
-      "Modelling Assumptions ⚠": {
-        _prompt: "Edexcel A-Level Mathematics. Mechanics. Modelling assumptions — FLAGGED WEAK AREA. Year 12, targeting A grade. Go carefully: check my understanding at each step before moving on. {MODE}"
+      "Ch10: Forces & Motion": {
+        _prompt: "Edexcel A-Level Mathematics. Year 1 Mechanics. Chapter 10: Forces and motion (force diagrams, forces as vectors, Newton's laws, motion in 2D, connected particles, pulleys). Targeting A grade. State all modelling assumptions explicitly. {MODE}"
       },
-      "Moments": {
-        _prompt: "Edexcel A-Level Mathematics. Mechanics. Moments. Year 12, targeting A grade. State all modelling assumptions explicitly. {MODE}"
+      "Ch11: Variable Acceleration": {
+        _prompt: "Edexcel A-Level Mathematics. Year 1 Mechanics. Chapter 11: Variable acceleration (functions of time, differentiation, integration, maxima/minima, suvat from calculus). Targeting A grade. State all modelling assumptions explicitly. {MODE}"
+      }
+    },
+    "Year 2 — Pure": {
+      "Multiple Chapters ⊕": { _multiselect: "Year 2 Pure" },
+      "Ch1: Algebraic Methods": {
+        _prompt: "Edexcel A-Level Mathematics. Year 2 Pure. Chapter 1: Algebraic methods (proof by contradiction, algebraic fractions, partial fractions, repeated factors, algebraic division). Targeting A grade. {MODE}"
+      },
+      "Ch2: Functions & Graphs": {
+        _prompt: "Edexcel A-Level Mathematics. Year 2 Pure. Chapter 2: Functions and graphs (modulus function, functions and mappings, composite/inverse functions, combining transformations, solving modulus problems). Targeting A grade. {MODE}"
+      },
+      "Ch3: Sequences & Series": {
+        _prompt: "Edexcel A-Level Mathematics. Year 2 Pure. Chapter 3: Sequences and series (arithmetic/geometric sequences and series, sum to infinity, sigma notation, recurrence relations, modelling). Targeting A grade. {MODE}"
+      },
+      "Ch4: Binomial Expansion": {
+        _prompt: "Edexcel A-Level Mathematics. Year 2 Pure. Chapter 4: Binomial expansion (expanding (1+x)^n and (a+bx)^n, using partial fractions). Targeting A grade. {MODE}"
+      },
+      "Ch5: Radians": {
+        _prompt: "Edexcel A-Level Mathematics. Year 2 Pure. Chapter 5: Radians (radian measure, arc length, areas of sectors and segments, solving trig equations in radians, small angle approximations). Targeting A grade. {MODE}"
+      },
+      "Ch6: Trigonometric Functions": {
+        _prompt: "Edexcel A-Level Mathematics. Year 2 Pure. Chapter 6: Trigonometric functions (sec, cosec, cot — graphs, identities, inverse trig functions). Targeting A grade. {MODE}"
+      },
+      "Ch7: Trigonometry & Modelling": {
+        _prompt: "Edexcel A-Level Mathematics. Year 2 Pure. Chapter 7: Trigonometry and modelling (addition formulae, double-angle formulae, solving equations, R cos/sin form, proving identities, modelling). Targeting A grade. {MODE}"
+      },
+      "Ch8: Parametric Equations": {
+        _prompt: "Edexcel A-Level Mathematics. Year 2 Pure. Chapter 8: Parametric equations (parametric curves, using trig identities, curve sketching, intersections, modelling). Targeting A grade. {MODE}"
+      },
+      "Ch9: Differentiation": {
+        _prompt: "Edexcel A-Level Mathematics. Year 2 Pure. Chapter 9: Differentiation (sin/cos, exponentials/logs, chain rule, product rule, quotient rule, differentiating trig functions, parametric and implicit differentiation, second derivatives, rates of change). Targeting A grade. {MODE}"
+      },
+      "Ch10: Numerical Methods": {
+        _prompt: "Edexcel A-Level Mathematics. Year 2 Pure. Chapter 10: Numerical methods (locating roots, iteration, Newton-Raphson method, applications to modelling). Targeting A grade. {MODE}"
+      },
+      "Ch11: Integration": {
+        _prompt: "Edexcel A-Level Mathematics. Year 2 Pure. Chapter 11: Integration (standard functions, f(ax+b), trig identities, reverse chain rule, substitution, by parts, partial fractions, finding areas, trapezium rule, differential equations, modelling). Targeting A grade. {MODE}"
+      },
+      "Ch12: Vectors (3D)": {
+        _prompt: "Edexcel A-Level Mathematics. Year 2 Pure. Chapter 12: Vectors in 3D (3D coordinates, vectors in 3D, solving geometric problems, application to mechanics). Targeting A grade. {MODE}"
+      }
+    },
+    "Year 2 — Statistics": {
+      "Multiple Chapters ⊕": { _multiselect: "Year 2 Statistics" },
+      "Ch1: Regression, Correlation & Hypothesis Testing": {
+        _prompt: "Edexcel A-Level Mathematics. Year 2 Statistics. Chapter 1: Regression, correlation and hypothesis testing (exponential models, measuring correlation, hypothesis testing for zero correlation). Targeting A grade. Mark responses strictly to Edexcel mark scheme style. {MODE}"
+      },
+      "Ch2: Conditional Probability": {
+        _prompt: "Edexcel A-Level Mathematics. Year 2 Statistics. Chapter 2: Conditional probability (set notation, conditional probability, Venn diagrams, probability formulae, tree diagrams). Targeting A grade. Mark responses strictly to Edexcel mark scheme style. {MODE}"
+      },
+      "Ch3: The Normal Distribution": {
+        _prompt: "Edexcel A-Level Mathematics. Year 2 Statistics. Chapter 3: The normal distribution (normal distribution, finding probabilities, inverse normal, standard normal, finding mu and sigma, approximating binomial, hypothesis testing with normal distribution). Targeting A grade. Mark responses strictly to Edexcel mark scheme style. {MODE}"
+      }
+    },
+    "Year 2 — Mechanics": {
+      "Multiple Chapters ⊕": { _multiselect: "Year 2 Mechanics" },
+      "Ch4: Moments": {
+        _prompt: "Edexcel A-Level Mathematics. Year 2 Mechanics. Chapter 4: Moments (moments, resultant moments, equilibrium, centres of mass, tilting). Targeting A grade. State all modelling assumptions explicitly. {MODE}"
+      },
+      "Ch5: Forces & Friction": {
+        _prompt: "Edexcel A-Level Mathematics. Year 2 Mechanics. Chapter 5: Forces and friction (resolving forces, inclined planes, friction). Targeting A grade. State all modelling assumptions explicitly. {MODE}"
+      },
+      "Ch6: Projectiles": {
+        _prompt: "Edexcel A-Level Mathematics. Year 2 Mechanics. Chapter 6: Projectiles (horizontal projection, horizontal and vertical components, projection at any angle, projectile motion formulae). Targeting A grade. State all modelling assumptions explicitly. {MODE}"
+      },
+      "Ch7: Applications of Forces": {
+        _prompt: "Edexcel A-Level Mathematics. Year 2 Mechanics. Chapter 7: Applications of forces (static particles, modelling with statics, friction and static particles, static rigid bodies, dynamics and inclined planes, connected particles). Targeting A grade. State all modelling assumptions explicitly. {MODE}"
+      },
+      "Ch8: Further Kinematics": {
+        _prompt: "Edexcel A-Level Mathematics. Year 2 Mechanics. Chapter 8: Further kinematics (vectors in kinematics, vector methods with projectiles, variable acceleration in 1D, differentiating and integrating vectors). Targeting A grade. State all modelling assumptions explicitly. {MODE}"
       }
     }
   },
   "Drama": {
     _label: "AQA A-Level Drama and Theatre · Year 12 · targeting A grade.",
-    "Section A — Set Text": {
-      "Hedda Gabler": {
-        _prompt: "AQA A-Level Drama and Theatre. Section A. Set text: Hedda Gabler (Ibsen). Year 12, targeting A grade. Focus: director's interpretation of Hedda, her internalised oppression. Key scenes: slipper scene, Loevborg scene, Brack scene. {MODE}"
+    _modes: "drama",
+    "Component 1 — Devising": {
+      "Current Project": {
+        _prompt: "AQA A-Level Drama and Theatre. Component 1: Devising. Current project: DV8-influenced piece on sexual violence and the police, including sound design. Year 12, targeting A grade. {MODE}"
       },
-      "Our Country's Good": {
-        _prompt: "AQA A-Level Drama and Theatre. Section B. Set text: Our Country's Good (Wertenbaker). Year 12, targeting A grade. Act 1 scene-by-scene analysis; depth over breadth (teacher guidance: JSM). {MODE}"
-      },
-      "Yerma — Simon Stone": {
-        _prompt: "AQA A-Level Drama and Theatre. Section C. Live theatre production: Yerma, Simon Stone (dir.), 2017 Young Vic. Billie Piper as Her, Brendan Cowell as John. CRITICAL PRODUCTION FACT: Her kills herself at the end, not John. Year 12, targeting A grade. {MODE}"
+      "Process & Portfolio": {
+        _prompt: "AQA A-Level Drama and Theatre. Component 1: Devising. Focus: the devising process, development log, and written portfolio. Year 12, targeting A grade. {MODE}"
       }
     },
-    "Devising": {
-      "Current Project": {
-        _prompt: "AQA A-Level Drama and Theatre. Devising component. Current devising project: DV8-influenced piece on sexual violence and the police, including sound design. Year 12, targeting A grade. {MODE}"
+    "Component 2 — Text in Performance": {
+      "Set Text (TBC)": {
+        _prompt: "AQA A-Level Drama and Theatre. Component 2: Text in Performance. Set text not yet confirmed by school. General preparation for scripted performance and monologue/duologue work. Year 12, targeting A grade. {MODE}"
+      }
+    },
+    "Component 3 — Theatre Makers in Practice": {
+      "Hedda Gabler": {
+        _prompt: "AQA A-Level Drama and Theatre. Component 3: Theatre Makers in Practice (written exam). Set text: Hedda Gabler (Ibsen). Approaching as a theatre maker — director, designer, or performer. Focus: internalised oppression of Hedda, directorial interpretation. Key scenes: slipper scene, Loevborg scene, Brack scene. Year 12, targeting A grade. {MODE}"
+      },
+      "Our Country's Good": {
+        _prompt: "AQA A-Level Drama and Theatre. Component 3: Theatre Makers in Practice (written exam). Set text: Our Country's Good (Wertenbaker). Approaching as a theatre maker. Act 1 scene-by-scene analysis; depth over breadth (teacher guidance: JSM). Year 12, targeting A grade. {MODE}"
+      },
+      "Yerma — Simon Stone": {
+        _prompt: "AQA A-Level Drama and Theatre. Component 3: Theatre Makers in Practice (written exam). Live theatre production: Yerma, Simon Stone (dir.), 2017 Young Vic. Billie Piper as Her, Brendan Cowell as John. CRITICAL PRODUCTION FACT: Her kills herself at the end, not John. Approaching as a theatre critic and analyst. Year 12, targeting A grade. {MODE}"
       }
     }
   },
-  "Extracurricular": {
-    _label: "Extracurricular and personal projects.",
+  "Personal": {
+    _label: "Personal projects, business, and consumer matters.",
+    _modes: "extra",
+    "Returns & Complaints": {
+      "Amazon Returns": {
+        _prompt: "Consumer context: Amazon return or complaint. Based in UK (BR3, south-east London). {MODE}"
+      },
+      "Apple Complaint": {
+        _prompt: "Ongoing consumer complaint against Apple. Faulty iPhone 16 case and Belkin screen protector purchased at Apple Store Bromley. Both failed and caused damage to the phone. Apple executive relations has rejected the claim (case ref: 102805275259). Letter Before Action prepared under Consumer Rights Act 2015, targeting County Court Small Claims Track, £125 compensation sought. {MODE}"
+      },
+      "General Returns": {
+        _prompt: "Consumer return or complaint — UK context, Consumer Rights Act 2015. {MODE}"
+      }
+    },
     "Aeroswift Racing": {
       "Sponsorship & Comms": {
         _prompt: "Aeroswift Racing — F1 in Schools-style STEM team. Role: Sponsorship and Communications Manager. Team competed at London North Regional Finals at Harlow College, won Best Pit Display. {MODE}"
       },
       "Pit Display & Branding": {
-        _prompt: "Aeroswift Racing — F1 in Schools-style STEM team. Context: pit display and branding work; won Best Pit Display at London North Regional Finals, Harlow College. {MODE}"
+        _prompt: "Aeroswift Racing — F1 in Schools-style STEM team. Pit display and branding. Won Best Pit Display at London North Regional Finals, Harlow College. {MODE}"
       }
     },
     "Sound Engineering": {
       "Live Mixing": {
-        _prompt: "Live sound engineering context. Equipment background: Allen and Heath SQ5 from church AV work. Looking for small local venues near BR3 (Beckenham/Penge) for experience. {MODE}"
+        _prompt: "Live sound engineering. Equipment background: Allen and Heath SQ5 from church AV work. Based in BR3 (Beckenham/Penge), south-east London. {MODE}"
       },
       "Church AV": {
         _prompt: "Church audio and streaming rig setup and operation. Equipment: Allen and Heath SQ5. {MODE}"
@@ -540,17 +736,6 @@ const TREE = {
   }
 };
 
-const MODES = [
-  { label: "question practice", text: "Generate a question appropriate to this topic and level. After I answer, mark it against the exam board mark scheme style and give specific feedback." },
-  { label: "mark my work", text: "I will write an answer. Mark it strictly to exam board mark scheme style, identify every mark point I hit or missed, and give targeted improvement advice." },
-  { label: "explain a concept", text: "Explain the key concepts for this topic at A-grade level. Be concise and precise. Use examples where they add clarity." },
-  { label: "essay planning", text: "Help me plan an essay response. Guide me through structure, key arguments, evidence, and evaluation points at A-grade level." },
-  { label: "exam technique", text: "Focus on exam technique for this topic: command words, mark allocation strategy, common mistakes, and how to structure answers for maximum marks." },
-  { label: "case study revision", text: "Run me through the key case studies for this topic. Test my knowledge with specific factual questions, then fill any gaps." },
-  { label: "timed mock question", text: "Give me a full exam-style question. Tell me the mark allocation and recommended time. I will answer under timed conditions. Then mark it strictly." },
-  { label: "socratic mode", text: "Use the Socratic method. Ask me questions to guide me to the answer rather than telling me directly. Push my thinking." }
-];
-
 // ─── State ──────────────────────────────────────────────────────
 let path = [];
 let selectedMode = null;
@@ -563,7 +748,7 @@ function getNode(p) {
 }
 
 function isLeaf(node) {
-  return !!node._prompt;
+  return !!node._prompt || !!node._multiselect;
 }
 
 function render() {
@@ -602,44 +787,112 @@ function renderPath() {
   });
 }
 
+
+function getModesForPath() {
+  if (!path.length) return ACADEMIC_MODES;
+  const node = TREE[path[0]];
+  if (!node) return ACADEMIC_MODES;
+  switch (node._modes) {
+    case 'extra':   return EXTRA_MODES;
+    case 'maths':   return MATHS_MODES;
+    case 'drama':   return DRAMA_MODES;
+    default:        return ACADEMIC_MODES;
+  }
+}
+
 function renderOptions() {
   const grid = document.getElementById('option-grid');
   const modeSection = document.getElementById('mode-section');
   const navLabel = document.getElementById('nav-label');
   grid.innerHTML = '';
-
   const node = path.length ? getNode(path) : TREE;
-
   if (isLeaf(node)) {
     grid.style.display = 'none';
     modeSection.style.display = 'block';
-    navLabel.textContent = 'mode';
-
     const modeGrid = document.getElementById('mode-grid');
     modeGrid.innerHTML = '';
-    MODES.forEach(m => {
-      const chip = document.createElement('div');
-      chip.className = 'mode-chip fade-in' + (selectedMode === m.label ? ' selected' : '');
-      chip.textContent = m.label;
-      chip.onclick = () => { selectedMode = m.label; render(); };
-      modeGrid.appendChild(chip);
-    });
+
+    // Multiselect chapter picker
+    if (node._multiselect) {
+      multiSelectKey = node._multiselect;
+      const chapters = MULTISELECT_CHAPTERS[multiSelectKey] || [];
+      navLabel.textContent = 'select chapters';
+
+      // Chapter checkboxes
+      const checkGrid = document.createElement('div');
+      checkGrid.style.cssText = 'display:flex;flex-direction:column;gap:6px;margin-bottom:16px;';
+      chapters.forEach(ch => {
+        const row = document.createElement('div');
+        const checked = selectedChapters.includes(ch);
+        row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:7px 12px;border-radius:6px;border:0.5px solid ' + (checked ? 'var(--accent2)' : 'var(--border)') + ';background:' + (checked ? 'rgba(184,168,130,0.08)' : 'var(--surface)') + ';cursor:pointer;transition:all 0.12s;';
+        row.innerHTML = '<span style="font-family:var(--mono);font-size:11px;color:' + (checked ? 'var(--accent)' : 'var(--muted)') + ';width:14px;flex-shrink:0;">' + (checked ? '✓' : '') + '</span><span style="font-size:13px;color:var(--text);">' + ch + '</span>';
+        row.onclick = () => {
+          if (selectedChapters.includes(ch)) {
+            selectedChapters = selectedChapters.filter(c => c !== ch);
+          } else {
+            selectedChapters.push(ch);
+          }
+          render();
+        };
+        checkGrid.appendChild(row);
+      });
+      modeGrid.appendChild(checkGrid);
+
+      if (selectedChapters.length > 0) {
+        // Show mode picker below checkboxes
+        const modeLabel = document.createElement('div');
+        modeLabel.className = 'section-label';
+        modeLabel.style.marginBottom = '10px';
+        modeLabel.textContent = 'mode';
+        modeGrid.appendChild(modeLabel);
+        const modes = MATHS_MODES;
+        const modeRow = document.createElement('div');
+        modeRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;';
+        modes.forEach(m => {
+          const chip = document.createElement('div');
+          chip.className = 'mode-chip' + (selectedMode === m.label ? ' selected' : '');
+          chip.textContent = m.label;
+          chip.onclick = () => { selectedMode = m.label; render(); if (m.text === '__CUSTOM__') { setTimeout(() => { const inp = document.getElementById('custom-input'); if (inp) inp.focus(); }, 50); } };
+          modeRow.appendChild(chip);
+        });
+        modeGrid.appendChild(modeRow);
+        if (selectedMode === 'other — type your own') {
+          const wrapper = document.createElement('div');
+          wrapper.style.cssText = 'margin-top:12px;display:flex;gap:8px;align-items:center;width:100%;';
+          wrapper.innerHTML = '<input id="custom-input" type="text" placeholder="describe what you want..." style="flex:1;font-family:var(--mono);font-size:12px;background:var(--surface2);border:0.5px solid rgba(255,255,255,0.15);color:var(--text);padding:8px 12px;border-radius:6px;outline:none;" />';
+          modeGrid.appendChild(wrapper);
+        }
+      }
+
+    } else {
+      // Normal single-chapter mode picker
+      navLabel.textContent = 'mode';
+      const modes = getModesForPath();
+      modes.forEach(m => {
+        const chip = document.createElement('div');
+        chip.className = 'mode-chip fade-in' + (selectedMode === m.label ? ' selected' : '');
+        chip.textContent = m.label;
+        chip.onclick = () => { selectedMode = m.label; render(); if (m.text === '__CUSTOM__') { setTimeout(() => { const inp = document.getElementById('custom-input'); if (inp) inp.focus(); }, 50); } };
+        modeGrid.appendChild(chip);
+      });
+      if (selectedMode === 'other — type your own') {
+        const wrapper = document.createElement('div');
+        wrapper.style.cssText = 'margin-top:12px;display:flex;gap:8px;align-items:center;width:100%;';
+        wrapper.innerHTML = '<input id="custom-input" type="text" placeholder="describe what you want..." style="flex:1;font-family:var(--mono);font-size:12px;background:var(--surface2);border:0.5px solid rgba(255,255,255,0.15);color:var(--text);padding:8px 12px;border-radius:6px;outline:none;" />';
+        modeGrid.appendChild(wrapper);
+      }
+    }
   } else {
     grid.style.display = 'grid';
     modeSection.style.display = 'none';
     navLabel.textContent = path.length === 0 ? 'subject' : path.length === 1 ? 'area' : 'topic';
-
-    const keys = Object.keys(node).filter(k => k !== '_prompt' && k !== '_label');
+    const keys = Object.keys(node).filter(k => k !== '_prompt' && k !== '_label' && k !== '_modes');
     keys.forEach(key => {
       const child = node[key];
       const card = document.createElement('div');
       card.className = 'option-card fade-in';
-      card.innerHTML = `<span class="option-label">${key}</span><span class="option-arrow">${isLeaf(child) ? '→' : '/'}</span>`;
-      card.onclick = () => {
-        path.push(key);
-        selectedMode = null;
-        render();
-      };
+      card.innerHTML = '<span class="option-label">' + key + '</span><span class="option-arrow">' + (isLeaf(child) ? '\u2192' : '/') + '</span>';
+      card.onclick = () => { path.push(key); selectedMode = null; multiSelectKey = null; selectedChapters = []; render(); };
       grid.appendChild(card);
     });
   }
@@ -649,8 +902,34 @@ function buildPrompt() {
   if (!path.length) return null;
   const node = getNode(path);
   if (!isLeaf(node) || !selectedMode) return null;
-  const modeObj = MODES.find(m => m.label === selectedMode);
+
+  // Multiselect path
+  if (node._multiselect) {
+    if (selectedChapters.length === 0) return null;
+    const modeObj = MATHS_MODES.find(m => m.label === selectedMode);
+    if (!modeObj) return null;
+    const chapterList = selectedChapters.join(', ');
+    const year = node._multiselect.startsWith('Year 2') ? '2' : '1';
+    const branch = node._multiselect;
+    let modeText = modeObj.text;
+    if (modeObj.text === '__CUSTOM__') {
+      const inp = document.getElementById('custom-input');
+      modeText = inp ? inp.value.trim() : '';
+      if (!modeText) return null;
+    }
+    return 'Edexcel A-Level Mathematics. ' + branch + '. Multiple chapters: ' + chapterList + '. Targeting A grade. ' + modeText;
+  }
+
+  // Normal path
+  const modes = getModesForPath();
+  const modeObj = modes.find(m => m.label === selectedMode);
   if (!modeObj) return null;
+  if (modeObj.text === '__CUSTOM__') {
+    const inp = document.getElementById('custom-input');
+    const custom = inp ? inp.value.trim() : '';
+    if (!custom) return null;
+    return node._prompt.replace('{MODE}', custom);
+  }
   return node._prompt.replace('{MODE}', modeObj.text);
 }
 
@@ -659,16 +938,29 @@ function renderPrompt() {
   const btnOpen = document.getElementById('btn-open');
   const btnCopy = document.getElementById('btn-copy');
   const prompt = buildPrompt();
-
   if (prompt) {
     preview.classList.add('visible');
-    preview.innerHTML = prompt.replace(/\{MODE\}.*/, '') + '<span class="highlight"> · ' + selectedMode + '</span>';
+    preview.innerHTML = '<span style="color:var(--muted)">' + prompt.split('.').slice(0,3).join('.') + '...</span><span class="highlight"> · ' + selectedMode + '</span>';
     btnOpen.disabled = false;
     btnCopy.disabled = false;
   } else {
     preview.classList.remove('visible');
     btnOpen.disabled = true;
     btnCopy.disabled = true;
+    if (selectedMode === 'other — type your own') {
+      setTimeout(() => {
+        const inp = document.getElementById('custom-input');
+        if (inp) {
+          inp.addEventListener('input', () => {
+            const p = buildPrompt();
+            btnOpen.disabled = !p;
+            btnCopy.disabled = !p;
+            if (p) { preview.classList.add('visible'); preview.innerHTML = '<span style="color:var(--muted)">custom mode</span><span class="highlight"> · ' + inp.value.trim() + '</span>'; }
+            else { preview.classList.remove('visible'); }
+          }, { once: false });
+        }
+      }, 80);
+    }
   }
 }
 
@@ -693,6 +985,8 @@ function launchCopy() {
 function resetAll() {
   path = [];
   selectedMode = null;
+  multiSelectKey = null;
+  selectedChapters = [];
   render();
 }
 
